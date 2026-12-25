@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Projeto Galaxy</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 22px;
+    background: #080b12;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 480px;
+    margin: auto;
+}
+
+header {
+    padding: 20px 0;
+}
+
+header h1 {
+    font-size: 23px;
+    margin: 0;
+    letter-spacing: 1px;
+}
+
+header p {
+    color: #8491a8;
+    font-size: 12px;
+}
+
+.card {
+    background: #111827;
+    border: 1px solid #26334a;
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 18px;
+}
+
+.label {
+    color: #91a0b8;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.saldo {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 12px 0;
+    color: #48a9ff;
+    overflow-wrap: anywhere;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #34445e;
+    background: #080e19;
+    color: white;
+    font-size: 16px;
+    outline: none;
+    margin: 12px 0;
+}
+
+input:focus {
+    border-color: #278cff;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(100deg, #1264d9, #268dff);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active {
+    opacity: 0.8;
+}
+
+.retirar {
+    background: #a92c40;
+    margin-top: 10px;
+}
+
+.historico-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #26334a;
+    font-size: 13px;
+}
+
+.entrada {
+    color: #43d69a;
+}
+
+.saida {
+    color: #ff667b;
+}
+
+.data {
+    display: block;
+    color: #8290a6;
+    font-size: 10px;
+    margin-top: 5px;
+}
+
+.vazio {
+    color: #8290a6;
+    font-size: 13px;
+    text-align: center;
+    padding: 15px 0;
+}
+
+.aviso {
+    color: #8290a6;
+    font-size: 11px;
+    text-align: center;
+    margin-top: 25px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>MEU PROJETO GALAXY</h1>
+    <p>RESERVA FINANCEIRA • CONTROLE PESSOAL</p>
+</header>
+
+<section class="card">
+    <div class="label">SALDO DISPONÍVEL</div>
+    <div class="saldo" id="saldo">R$ 0,00</div>
+    <div class="label">Seu dinheiro, suas conquistas.</div>
+</section>
+
+<section class="card">
+    <div class="label">ADICIONAR DINHEIRO</div>
+    <input
+        id="valor"
+        type="number"
+        min="0.01"
+        step="0.01"
+        placeholder="Ex.: 100,00"
+    >
+    <button onclick="adicionar()">ADICIONAR AO SALDO</button>
+    
+    <div style="height: 22px"></div>
+
+    <div class="label">RETIRAR DINHEIRO</div>
+    <input
+        id="retirada"
+        type="number"
+        min="0.01"
+        step="0.01"
+        placeholder="Ex.: 50,00"
+    >
+    <button class="retirar" onclick="retirar()">RETIRAR DO SALDO</button>
+</section>
+
+<section class="card">
+    <div class="label">HISTÓRICO DE MOVIMENTAÇÕES</div>
+    <div id="historico"></div>
+</section>
+
+<p class="aviso">
+    MEU PROJETO GALAXY • SISTEMA FINANCEIRO
+</p>
+
+</div>
+
+<script>
+const CHAVE = "meuProjetoGalaxy_v1";
+
+let dados;
+
+function carregar() {
+    try {
+        const salvo = localStorage.getItem(CHAVE);
+        dados = salvo ? JSON.parse(salvo) : null;
+    } catch (erro) {
+        dados = null;
+    }
+
+    if (
+        !dados ||
+        typeof dados.saldo !== "number" ||
+        !Array.isArray(dados.historico) ||
+        !Number.isFinite(dados.saldo) ||
+        dados.saldo < 0
+    ) {
+        dados = {
+            saldo: 0,
+            historico: []
+        };
+        salvar();
+    }
+
+    atualizar();
+}
+
+function salvar() {
+    try {
+        localStorage.setItem(CHAVE, JSON.stringify(dados));
+    } catch (erro) {
+        alert("Não foi possível salvar os dados. Verifique o armazenamento.");
+    }
+}
+
+function formatar(valor) {
+    return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+}
+
+function atualizar() {
+    document.getElementById("saldo").textContent =
+        formatar(dados.saldo);
+
+    const area = document.getElementById("historico");
+
+    if (dados.historico.length === 0) {
+        area.innerHTML =
+            '<div class="vazio">Nenhuma movimentação registrada.</div>';
+        return;
+    }
+
+    area.innerHTML = dados.historico.map(item => `
+        <div class="historico-item">
+            <div>
+                <strong>${item.tipo === "entrada" ? "Dinheiro adicionado" : "Dinheiro retirado"}</strong>
+                <span class="data">${item.data}</span>
+            </div>
+            <strong class="${item.tipo === "entrada" ? "entrada" : "saida"}">
+                ${item.tipo === "entrada" ? "+" : "-"} ${formatar(item.valor)}
+            </strong>
+        </div>
+    `).join("");
+}
+
+function movimentar(campo, tipo) {
+    const input = document.getElementById(campo);
+    const valor = Math.round(Number(input.value) * 100) / 100;
+
+    if (!Number.isFinite(valor) || valor <= 0) {
+        alert("Digite um valor válido.");
+        return;
+    }
+
+    if (tipo === "saida" && valor > dados.saldo) {
+        alert("Saldo insuficiente!");
+        return;
+    }
+
+    const novoSaldo = Math.round(
+        (dados.saldo + (tipo === "entrada" ? valor : -valor)) * 100
+    ) / 100;
+
+    const novoHistorico = [{
+        tipo: tipo === "entrada" ? "entrada" : "saida",
+        valor: valor,
+        data: new Date().toLocaleString("pt-BR")
+    }, ...dados.historico];
+
+    const anteriores = dados;
+
+    dados = {
+        saldo: novoSaldo,
+        historico: novoHistorico
+    };
+
+    try {
+        localStorage.setItem(CHAVE, JSON.stringify(dados));
+    } catch (erro) {
+        dados = anteriores;
+        alert("Erro ao salvar. Nenhuma movimentação foi registrada.");
+        return;
+    }
+
+    input.value = "";
+    atualizar();
+}
+
+function adicionar() {
+    movimentar("valor", "entrada");
+}
+
+function retirar() {
+    movimentar("retirada", "saida");
+}
+
+carregar();
+</script>
+
+</body>
+</html>
